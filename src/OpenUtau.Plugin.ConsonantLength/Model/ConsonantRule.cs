@@ -173,9 +173,14 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
         }
 
-        /// <summary>Default state: no rules at all, so the plugin does nothing until rules are loaded.</summary>
+        /// <summary>
+        /// Default state: a single universal rule ("*") at 1.00x. It matches every phoneme, so the user
+        /// only has to change one ratio (or add more specific rules on top of it).
+        /// </summary>
         public static PluginSettings CreateDefault() {
-            return new PluginSettings();
+            var settings = new PluginSettings();
+            settings.Rules.Add(new ConsonantRule("*", 1.0, ConsonantPresets.CustomGroup));
+            return settings;
         }
 
         /// <summary>Clamp nonsensical values that could come from a hand edited json.</summary>

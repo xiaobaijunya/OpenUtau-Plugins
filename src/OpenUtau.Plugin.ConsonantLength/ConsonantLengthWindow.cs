@@ -525,7 +525,7 @@ namespace OpenUtau.Plugin.ConsonantLength {
             var panel = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,*,Auto"), Margin = new Thickness(2, 10, 2, 0) };
             var title = new TextBlock { Text = "音素匹配规则", FontWeight = FontWeight.Bold, FontSize = 13 };
             var hint = new TextBlock {
-                Text = "按音素名开头匹配，最长前缀优先：sh 可匹配 shao / shi / shu；一条规则可写多个前缀，用逗号分隔，如 k,か,き,く,け,こ。语音时长页与 p1 页共用这里的规则。",
+                Text = "按音素名开头匹配，最长前缀优先：sh 可匹配 shao / shi / shu；一条规则可写多个前缀，用逗号分隔，如 k,か,き,く,け,こ。前缀写 * 表示匹配全部音素（万能规则，更具体的前缀仍然优先）。语音时长页与 p1 页共用这里的规则。",
                 FontSize = 12,
                 Opacity = 0.62,
                 TextWrapping = TextWrapping.Wrap,
@@ -760,7 +760,7 @@ namespace OpenUtau.Plugin.ConsonantLength {
             focusAfterRebuild = null;
             if (settings.Rules.Count == 0) {
                 rulesPanel.Children.Add(new TextBlock {
-                    Text = "（还没有规则：默认就是空预设，插件不会改动任何音素。用上方预设「合并载入 / 替换规则」，或「＋ 添加规则」自己写）",
+                    Text = "（还没有规则：插件不会改动任何音素。点「载入全部预设」或选择上方预设，或「＋ 添加规则」并填 * 匹配全部音素）",
                     Opacity = 0.6,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(2, 4, 12, 4),
@@ -927,7 +927,11 @@ namespace OpenUtau.Plugin.ConsonantLength {
             }
             string text = builder.ToString().TrimEnd();
             if (plan.Changes.Count == 0) {
-                text += Environment.NewLine + "（没有可调整的音素：请检查页面选择、规则前缀，或音素是否已有 preutter 数据）";
+                if (plan.Matched > 0 && plan.Unchanged > 0) {
+                    text += Environment.NewLine + "（匹配到了音素，但倍率是 1.00 —— 把规则或整体倍率改掉就会有变化）";
+                } else {
+                    text += Environment.NewLine + "（没有可调整的音素：请检查页面选择、规则前缀，或音素是否已有 preutter 数据）";
+                }
             }
             return text;
         }

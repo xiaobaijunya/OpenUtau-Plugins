@@ -23,19 +23,27 @@ namespace OpenUtau.Plugin.ConsonantLength {
         };
 
         readonly List<KeyValuePair<string, ConsonantRule>> prefixes;
+        /// <summary>Rule written as "*": matches every phoneme, but only when no prefix rule matches.</summary>
+        readonly ConsonantRule wildcardRule;
 
-        PhonemeMatcher(List<KeyValuePair<string, ConsonantRule>> prefixes) {
+        PhonemeMatcher(List<KeyValuePair<string, ConsonantRule>> prefixes, ConsonantRule wildcardRule) {
             this.prefixes = prefixes;
+            this.wildcardRule = wildcardRule;
         }
 
         public static PhonemeMatcher Compile(IEnumerable<ConsonantRule> rules) {
             var list = new List<KeyValuePair<string, ConsonantRule>>();
+            ConsonantRule wildcard = null;
             if (rules != null) {
                 foreach (var rule in rules) {
                     if (rule == null || !rule.Enabled) {
                         continue;
                     }
                     foreach (var prefix in rule.GetPrefixes()) {
+                        if (IsWildcard(prefix)) {
+                            wildcard ??= rule;
+                            continue;
+                        }
                         list.Add(new KeyValuePair<string, ConsonantRule>(prefix.ToLowerInvariant(), rule));
                     }
                 }
@@ -45,7 +53,12 @@ namespace OpenUtau.Plugin.ConsonantLength {
                 int byLength = b.Key.Length.CompareTo(a.Key.Length);
                 return byLength != 0 ? byLength : string.CompareOrdinal(a.Key, b.Key);
             });
-            return new PhonemeMatcher(list);
+            return new PhonemeMatcher(list, wildcard);
+        }
+
+        /// <summary>"*" means "every phoneme".</summary>
+        public static bool IsWildcard(string prefix) {
+            return prefix == "*" || prefix == "＊" || prefix == "**" || prefix == "all" || prefix == "ALL";
         }
 
         public MatchResult Match(string phonemeName, string mappedName = null) {
@@ -57,7 +70,7 @@ namespace OpenUtau.Plugin.ConsonantLength {
         }
 
         MatchResult MatchSingle(string rawName) {
-            if (string.IsNullOrWhiteSpace(rawName) || prefixes.Count == 0) {
+            if (string.IsNullOrWhiteSpace(rawName) || (prefixes.Count == 0 && wildcardRule == null)) {
                 return null;
             }
             foreach (var candidate in GetCandidates(rawName)) {
@@ -73,6 +86,14 @@ namespace OpenUtau.Plugin.ConsonantLength {
                             Candidate = candidate,
                         };
                     }
+                }
+                if (wildcardRule != null) {
+                    // No specific prefix matched: the universal rule takes every phoneme.
+                    return new MatchResult {
+                        Rule = wildcardRule,
+                        MatchedPrefix = "*",
+                        Candidate = candidate,
+                    };
                 }
             }
             return null;

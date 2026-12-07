@@ -56,6 +56,9 @@ namespace OpenUtau.Plugin.ConsonantLength.Tests {
             TestMasterRatio();
             TestDisabledRule();
             TestSilence();
+            TestWildcardRule();
+            TestWildcardPriority();
+            TestDefaultSettingsAreUniversal();
             TestOverlap();
             TestOverlapAbsoluteAndFraction();
             TestOverlapClamp();
@@ -116,6 +119,51 @@ namespace OpenUtau.Plugin.ConsonantLength.Tests {
                 CheckClose(-6, c.NewOverlapDelta, "cv: overlap scales 20->14");
                 Check(c.HasOverlapChange, "cv: overlap change flagged");
             }
+        }
+
+        static void TestWildcardRule() {
+            var matcher = PhonemeMatcher.Compile(new[] { new ConsonantRule("*", 0.8) });
+            Check(matcher.Match("shao")?.MatchedPrefix == "*", "wildcard: matches a CV");
+            Check(matcher.Match("a n")?.MatchedPrefix == "*", "wildcard: matches a VC alias");
+            Check(matcher.Match("- a")?.MatchedPrefix == "*", "wildcard: matches a -CV alias");
+            Check(matcher.Match("a R")?.MatchedPrefix == "*", "wildcard: matches a V R alias");
+            Check(matcher.Match("R") == null, "wildcard: silence is still skipped");
+            Check(matcher.Match("-") == null, "wildcard: rest is still skipped");
+
+            // CV mode with a universal rule scales any leading phoneme, including vowels.
+            var settings = Settings(AdjustMode.CV, ("*", 0.5));
+            var snaps = new List<PhonemeSnapshot> {
+                new PhonemeSnapshot {
+                    NoteIndex = 0, Index = 0, Name = "a", Position = 0, Duration = 480,
+                    DurationMs = 500, Preutter = 100, AutoPreutter = 100, Overlap = 20, AutoOverlap = 20, NotePosition = 0,
+                },
+            };
+            var plan = ConsonantPlanner.Plan(snaps, new[] { 0 }, settings, MsToTicks);
+            Check(plan.Changes.Count == 1, "wildcard: CV mode adjusts a vowel-only phoneme");
+        }
+
+        static void TestWildcardPriority() {
+            var matcher = PhonemeMatcher.Compile(new[] { new ConsonantRule("*", 0.5), new ConsonantRule("sh", 0.7) });
+            Check(matcher.Match("shao")?.MatchedPrefix == "sh", "wildcard: specific prefix wins");
+            Check(matcher.Match("ao")?.MatchedPrefix == "*", "wildcard: falls back to universal rule");
+        }
+
+        static void TestDefaultSettingsAreUniversal() {
+            var settings = PluginSettings.CreateDefault();
+            Check(settings.Rules.Count == 1, "default: exactly one rule");
+            Check(settings.Rules.Count == 1 && settings.Rules[0].Prefix == "*", "default: rule is the universal *");
+            Check(settings.Rules.Count == 1 && Math.Abs(settings.Rules[0].Ratio - 1.0) < 0.0001, "default: ratio is 1.00");
+
+            // With the default 1.00 ratio nothing must change, even though every phoneme matches.
+            var snaps = new List<PhonemeSnapshot> {
+                new PhonemeSnapshot {
+                    NoteIndex = 0, Index = 0, Name = "shao", Position = 0, Duration = 480,
+                    DurationMs = 500, Preutter = 100, AutoPreutter = 100, Overlap = 20, AutoOverlap = 20, NotePosition = 0,
+                },
+            };
+            var plan = ConsonantPlanner.Plan(snaps, new[] { 0 }, settings, MsToTicks);
+            Check(plan.Matched == 1, "default: the universal rule matched");
+            Check(plan.Changes.Count == 0, "default: nothing changes at 1.00");
         }
 
         static void TestCvAutoBase() {
