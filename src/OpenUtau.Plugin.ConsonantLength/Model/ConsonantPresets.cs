@@ -65,12 +65,21 @@ namespace OpenUtau.Plugin.ConsonantLength {
             ("w,わ,を", 0.90),
             ("v,ゔ", 0.60));
 
+        /// <summary>An empty preset: "replace with" clears all rules. This is the default state.</summary>
+        public static readonly RulePreset Empty = new RulePreset(
+            "empty", "空预设（不预设任何音素）", "清空所有规则，从零开始", new ConsonantRule[0]);
+
         public static readonly IReadOnlyList<RulePreset> All = new List<RulePreset> {
             ChineseVoiceless,
             ChineseVoiced,
             JapaneseVoiceless,
             JapaneseVoiced,
         };
+
+        /// <summary>Everything shown in the preset dropdown, empty preset first.</summary>
+        public static readonly IReadOnlyList<RulePreset> UiList = new List<RulePreset> { Empty }
+            .Concat(All)
+            .ToList();
 
         static RulePreset Preset(string id, string name, string description, string group,
             params (string Prefix, double Ratio)[] rules) {

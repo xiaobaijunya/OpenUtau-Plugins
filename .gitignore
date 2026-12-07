@@ -7,6 +7,11 @@ dist/
 # Local OpenUtau.Core.dll used for compiling
 lib/
 
+# Local, machine specific NuGet setup (offline package cache) and dotnet home
+NuGet.Config
+.nuget_http_cache/
+.dotnet_home/
+
 # IDE
 .vs/
 .idea/

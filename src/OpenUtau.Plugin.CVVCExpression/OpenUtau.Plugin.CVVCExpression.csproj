@@ -9,7 +9,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>OpenUtau.Plugin.CVVCExpression</AssemblyName>
     <RootNamespace>OpenUtau.Plugin.CVVCExpression</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Authors>xiaobaijunya</Authors>
     <Product>OpenUtau CVVC Expression Editor</Product>
     <Description>Batch edit VEL / BRE of CV, VC, -CV and V R phonemes in OpenUtau CVVC parts.</Description>
@@ -26,7 +26,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="11.2.4">
+    <PackageReference Include="Avalonia" Version="12.1.3">
       <ExcludeAssets>runtime</ExcludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>

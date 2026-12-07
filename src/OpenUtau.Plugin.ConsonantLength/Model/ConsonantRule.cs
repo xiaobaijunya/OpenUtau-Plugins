@@ -173,12 +173,9 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
         }
 
+        /// <summary>Default state: no rules at all, so the plugin does nothing until rules are loaded.</summary>
         public static PluginSettings CreateDefault() {
-            var settings = new PluginSettings();
-            foreach (var preset in ConsonantPresets.All) {
-                ConsonantPresets.Merge(settings.Rules, preset.Rules);
-            }
-            return settings;
+            return new PluginSettings();
         }
 
         /// <summary>Clamp nonsensical values that could come from a hand edited json.</summary>

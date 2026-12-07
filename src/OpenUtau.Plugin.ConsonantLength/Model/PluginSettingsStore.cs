@@ -57,9 +57,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
                 if (settings == null) {
                     return PluginSettings.CreateDefault();
                 }
-                if (settings.Rules == null || settings.Rules.Count == 0) {
-                    settings.Rules = ConsonantPresets.CreateDefaultRules();
-                }
                 settings.Sanitize();
                 return settings;
             } catch (Exception e) {

@@ -73,7 +73,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
         readonly TextBlock rulesHint = new TextBlock { FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap };
 
         ConsonantRule focusAfterRebuild;
-        bool suppressControlEvents;
 
         public ConsonantLengthWindow(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
             this.project = project;
@@ -160,9 +159,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             scopeBox.ItemsSource = new[] { "仅选中的音符", "全部音符" };
             scopeBox.SelectedIndex = settings.Scope == NoteScope.All ? 1 : 0;
             scopeBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.Scope = scopeBox.SelectedIndex == 1 ? NoteScope.All : NoteScope.Selected;
                 UpdateScopeHint();
                 SchedulePreview();
@@ -308,9 +304,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
             p1TargetBox.SelectedIndex = (int)settings.P1Target;
             p1TargetBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.P1Target = (P1Target)Math.Clamp(p1TargetBox.SelectedIndex, 0, 2);
                 UpdateP1Hint();
                 SchedulePreview();
@@ -319,9 +312,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             p1UnitBox.ItemsSource = new[] { "倍率 ×（p1 = 基准 p1 × 倍率）", "绝对值（直接设为 ms）", "占 p0 的比例（p1 = 基准 p0 × 比例）" };
             p1UnitBox.SelectedIndex = (int)settings.P1Unit;
             p1UnitBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.P1Unit = (P1Unit)Math.Clamp(p1UnitBox.SelectedIndex, 0, 2);
                 ConfigureP1Field();
                 UpdateP1Hint();
@@ -411,9 +401,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
             alignTargetBox.SelectedIndex = (int)settings.AlignTarget;
             alignTargetBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.AlignTarget = (AlignTarget)Math.Clamp(alignTargetBox.SelectedIndex, 0, 1);
                 UpdateAlignHint();
                 SchedulePreview();
@@ -426,9 +413,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
             alignAnchorBox.SelectedIndex = (int)settings.AlignAnchor;
             alignAnchorBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.AlignAnchor = (AlignAnchor)Math.Clamp(alignAnchorBox.SelectedIndex, 0, 2);
                 UpdateAlignHint();
                 SchedulePreview();
@@ -440,9 +424,6 @@ namespace OpenUtau.Plugin.ConsonantLength {
             };
             alignModeBox.SelectedIndex = (int)settings.AlignMode;
             alignModeBox.SelectionChanged += (s, e) => {
-                if (suppressControlEvents) {
-                    return;
-                }
                 settings.AlignMode = (AlignMode)Math.Clamp(alignModeBox.SelectedIndex, 0, 1);
                 UpdateAlignHint();
                 SchedulePreview();
@@ -495,7 +476,7 @@ namespace OpenUtau.Plugin.ConsonantLength {
         }
 
         Control BuildRulesTab() {
-            presetBox.ItemsSource = ConsonantPresets.All.Select(p => new PresetItem(p)).ToList();
+            presetBox.ItemsSource = ConsonantPresets.UiList.Select(p => new PresetItem(p)).ToList();
             presetBox.SelectedIndex = 0;
             presetBox.MinHeight = 32;
             presetBox.FontSize = 13;
@@ -518,7 +499,7 @@ namespace OpenUtau.Plugin.ConsonantLength {
                 UpdateRulesPanel();
                 SchedulePreview();
             };
-            var defaultButton = new Button { Content = "恢复默认", MinHeight = 32, Margin = new Thickness(6, 0, 0, 0) };
+            var defaultButton = new Button { Content = "载入全部预设", MinHeight = 32, Margin = new Thickness(6, 0, 0, 0) };
             defaultButton.Click += (s, e) => {
                 foreach (var preset in ConsonantPresets.All) {
                     ConsonantPresets.Merge(settings.Rules, preset.Rules);
@@ -645,11 +626,28 @@ namespace OpenUtau.Plugin.ConsonantLength {
                         onChanged(Value);
                     }
                 };
-                box.LostFocus += (s, e) => {
-                    suppress = true;
-                    box.Text = Value.ToString(format, CultureInfo.InvariantCulture);
-                    suppress = false;
+                // Do NOT subscribe to LostFocus: its CLR accessor changed in Avalonia 12 and throws
+                // MissingMethodException on newer OpenUtau builds. IsFocused is observed through
+                // AvaloniaObject.PropertyChanged instead, and the whole normalisation is optional.
+                box.PropertyChanged += (s, e) => {
+                    try {
+                        OnBoxPropertyChanged(e);
+                    } catch {
+                        // Version differences: losing the auto formatting is acceptable.
+                    }
                 };
+            }
+
+            void OnBoxPropertyChanged(AvaloniaPropertyChangedEventArgs e) {
+                if (e.Property == null || !string.Equals(e.Property.Name, "IsFocused", StringComparison.Ordinal)) {
+                    return;
+                }
+                if (box.IsFocused) {
+                    return;
+                }
+                suppress = true;
+                box.Text = Value.ToString(format, CultureInfo.InvariantCulture);
+                suppress = false;
             }
 
             public void SetRange(double minimum, double maximum, string format, double value) {
@@ -762,9 +760,10 @@ namespace OpenUtau.Plugin.ConsonantLength {
             focusAfterRebuild = null;
             if (settings.Rules.Count == 0) {
                 rulesPanel.Children.Add(new TextBlock {
-                    Text = "（还没有规则，点「恢复默认」载入汉语/日语预设）",
+                    Text = "（还没有规则：默认就是空预设，插件不会改动任何音素。用上方预设「合并载入 / 替换规则」，或「＋ 添加规则」自己写）",
                     Opacity = 0.6,
-                    Margin = new Thickness(2, 4, 0, 0),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(2, 4, 12, 4),
                 });
             }
             UpdateRulesHint();

@@ -1,12 +1,23 @@
 param(
     [string]$Configuration = "Release",
-    [string]$Version = "1.1.0",
+    [string]$Version = "1.1.3",
     [string]$OpenUtauCorePath = $env:OPENUTAU_CORE_PATH
 )
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
+
+# Keep dotnet and the Avalonia build telemetry inside the repository so the build also
+# works on locked down machines (no writes outside the checkout, no network needed).
+if (-not $env:DOTNET_CLI_HOME) { $env:DOTNET_CLI_HOME = Join-Path $root ".dotnet_home" }
+if (-not $env:NUGET_HTTP_CACHE_PATH) { $env:NUGET_HTTP_CACHE_PATH = Join-Path $root ".nuget_http_cache" }
+$env:NUGET_HTTP_CACHE_PATH = Join-Path $root ".nuget_http_cache"
+$env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "1"
+$env:DOTNET_NOLOGO = "1"
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"
+$env:AVALONIA_TELEMETRY_OPTOUT = "1"
+New-Item -ItemType Directory -Force $env:DOTNET_CLI_HOME, $env:NUGET_HTTP_CACHE_PATH | Out-Null
 
 $plugins = @(
     "src/OpenUtau.Plugin.ConsonantLength/OpenUtau.Plugin.ConsonantLength.csproj",

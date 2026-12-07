@@ -41,6 +41,9 @@
    > 也可以放进 Plugins 下的子文件夹，例如 `Plugins\ConsonantLength\`。
 4. 重启 OpenUtau。
 
+> **版本要求**：v1.1.3 起按 **Avalonia 12** 编译，对应 OpenUtau **0.1.577 及以后**（新版）。  
+> 如果你的 OpenUtau 还是 Avalonia 11（0.1.5xx 及更早），请下载 [v1.1.2](https://github.com/xiaobaijunya/OpenUtau-Plugins/releases/tag/v1.1.2)。
+
 配置分别保存在 `Plugins\ConsonantLength\settings.json` 与 `Plugins\CVVCExpression\settings.json`。
 
 **卸载**：删除对应 DLL 与配置文件目录即可。
@@ -118,6 +121,8 @@ CVVC 模式：
 | `k,か,き,く,け,こ` | 一条规则写多个前缀，用逗号分隔（假名别名也能匹配） |
 | `a n` 中的 `n` | VC 别名按空格 / 连字符拆分，取辅音那一侧再匹配 |
 
+**默认是「空预设」——插件不带任何规则，不会改动任何音素。** 需要的话从下面的预设载入：
+
 内置预设（「合并载入」或「替换规则」）：
 
 - **汉语 · 清辅音**：b p d t g k f h j q x zh ch sh z c s
@@ -178,7 +183,9 @@ A：CV 模式同时缩放 p0 和 p1；「p1」页只动 p1，不影响辅音长�
 
 ## 从源码构建
 
-需要 .NET 8 SDK。
+需要 **.NET 8 SDK**（仓库里的 `global.json` 会把 SDK 固定到 8.0.x；只装了 .NET 10 SDK 的机器请先装 8.0 SDK，或删掉 `global.json` 并自行把 `Microsoft.NETCore.App.Ref` 补到 NuGet 缓存）。
+
+插件按 **Avalonia 12.1.3** 编译（运行时用 OpenUtau 自带的 Avalonia，不会打包进发布包）。
 
 ```powershell
 # 方式一：指向已安装的 OpenUtau 里的 OpenUtau.Core.dll
@@ -233,6 +240,11 @@ tests/PluginLoadProbe/                   模拟 DocManager 的插件加载探测
 ```
 
 ## 更新日志
+
+### 1.1.3
+- **修复新版 OpenUtau 报错**：新版 OpenUtau 使用 Avalonia 12，其中 `LostFocus` 的事件访问器已改变，导致 `MissingMethodException`。数字输入框改为监听 `PropertyChanged`（IsFocused），不再依赖该事件；插件整体改为按 **Avalonia 12.1.3** 编译。
+- **默认改为空预设**：第一次打开时没有任何规则（不会误改音素），预设里新增「空预设（不预设任何音素）」，「恢复默认」按钮改名为「载入全部预设」。
+- 由于 Avalonia 大版本变化，v1.1.3 面向 OpenUtau 0.1.577+；旧版 OpenUtau 请继续用 v1.1.2。
 
 ### 1.1.2
 - 数值输入框改成普通文本框：不再被上下箭头盖住，**输入即生效**（无需点箭头/回车），失焦时自动规整。
