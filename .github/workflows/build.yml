@@ -9,14 +9,15 @@ on:
 
 jobs:
   test:
+    # Pure logic tests: no OpenUtau / Avalonia needed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 8
+      - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Test consonant length planner
         run: dotnet run --project tests/ConsonantLength.Tests/ConsonantLength.Tests.csproj -c Release
@@ -24,12 +25,9 @@ jobs:
       - name: Test CVVC expression editor
         run: dotnet run --project tests/ExpressionEditor.Tests/ExpressionEditor.Tests.csproj -c Release
 
-  upstream-compat:
-    # Compiles both plugins against the newest official OpenUtau.Core.dll.
-    # Newer OpenUtau releases target .NET 10, the shipped plugin target is net8.0,
-    # so this job builds the net10.0 flavor only (source level API check).
+  build:
+    # Compiles both plugins against the newest official OpenUtau.Core.dll (.NET 10 / Avalonia 12).
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -54,8 +52,13 @@ jobs:
           New-Item -ItemType Directory -Force lib | Out-Null
           Copy-Item $core.FullName lib/OpenUtau.Core.dll
 
-      - name: Compile consonant length plugin (net10 flavor)
-        run: dotnet build src/OpenUtau.Plugin.ConsonantLength/OpenUtau.Plugin.ConsonantLength.csproj -c Release -p:PluginTargetFrameworks=net10.0 -p:OpenUtauCorePath="${{ github.workspace }}/lib/OpenUtau.Core.dll"
+      - name: Build consonant length plugin
+        run: dotnet build src/OpenUtau.Plugin.ConsonantLength/OpenUtau.Plugin.ConsonantLength.csproj -c Release
 
-      - name: Compile CVVC expression plugin (net10 flavor)
-        run: dotnet build src/OpenUtau.Plugin.CVVCExpression/OpenUtau.Plugin.CVVCExpression.csproj -c Release -p:PluginTargetFrameworks=net10.0 -p:OpenUtauCorePath="${{ github.workspace }}/lib/OpenUtau.Core.dll"
+      - name: Build CVVC expression plugin
+        run: dotnet build src/OpenUtau.Plugin.CVVCExpression/OpenUtau.Plugin.CVVCExpression.csproj -c Release
+
+      - name: Probe plugin loading
+        run: |
+          dotnet run --project tests/PluginLoadProbe/PluginLoadProbe.csproj -c Release -- lib/OpenUtau.Core.dll src/OpenUtau.Plugin.ConsonantLength/bin/Release/OpenUtau.Plugin.ConsonantLength.dll
+          dotnet run --project tests/PluginLoadProbe/PluginLoadProbe.csproj -c Release -- lib/OpenUtau.Core.dll src/OpenUtau.Plugin.CVVCExpression/bin/Release/OpenUtau.Plugin.CVVCExpression.dll

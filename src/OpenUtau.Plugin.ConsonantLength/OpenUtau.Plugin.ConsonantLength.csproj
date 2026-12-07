@@ -1,15 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net8.0 is what ships; CI can override with -p:PluginTargetFrameworks=net10.0 -->
-    <TargetFrameworks Condition="'$(PluginTargetFrameworks)' != ''">$(PluginTargetFrameworks)</TargetFrameworks>
-    <TargetFramework Condition="'$(TargetFrameworks)' == ''">net8.0</TargetFramework>
+    <!-- OpenUtau 0.1.577+ runs on .NET 10 + Avalonia 12 -->
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>OpenUtau.Plugin.ConsonantLength</AssemblyName>
     <RootNamespace>OpenUtau.Plugin.ConsonantLength</RootNamespace>
-    <Version>1.1.3</Version>
+    <Version>1.2.0</Version>
     <Authors>xiaobaijunya</Authors>
     <Product>OpenUtau Consonant Length Adjuster</Product>
     <Description>Batch adjust consonant length of notes in OpenUtau (CV / CVVC / AI voicebanks).</Description>

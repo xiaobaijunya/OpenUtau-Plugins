@@ -1,15 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net8.0 is what ships; CI can override with -p:PluginTargetFrameworks=net10.0 -->
-    <TargetFrameworks Condition="'$(PluginTargetFrameworks)' != ''">$(PluginTargetFrameworks)</TargetFrameworks>
-    <TargetFramework Condition="'$(TargetFrameworks)' == ''">net8.0</TargetFramework>
+    <!-- OpenUtau 0.1.577+ runs on .NET 10 + Avalonia 12 -->
+    <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>OpenUtau.Plugin.CVVCExpression</AssemblyName>
     <RootNamespace>OpenUtau.Plugin.CVVCExpression</RootNamespace>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Authors>xiaobaijunya</Authors>
     <Product>OpenUtau CVVC Expression Editor</Product>
     <Description>Batch edit VEL / BRE of CV, VC, -CV and V R phonemes in OpenUtau CVVC parts.</Description>
